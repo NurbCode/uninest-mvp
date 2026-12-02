@@ -183,3 +183,5 @@ body{font-size:16px;line-height:1.55}
 .listing-carousel>.listing-card>.listing-image{height:195px;flex:0 0 195px}
 .listing-carousel>.listing-card>.card-body{flex:1 1 auto}
 @media(max-width:700px){.listing-carousel>.listing-card>.listing-image{height:220px;flex-basis:220px}}
+
+.home-guide-section{scroll-margin-top:88px}
