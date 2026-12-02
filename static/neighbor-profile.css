@@ -1,0 +1,48 @@
+.neighbor-profile-card{overflow:hidden;padding:0;border:1px solid #e3e8f2;border-radius:25px;background:#fff;box-shadow:0 16px 42px rgba(30,41,90,.055)}
+.neighbor-profile-header{display:flex;align-items:center;gap:17px;padding:25px 27px 22px;border-bottom:1px solid #eef0f7;background:radial-gradient(ellipse at 88% 10%,rgba(223,221,255,.6),transparent 48%),linear-gradient(120deg,#fff,#fafaff)}
+.neighbor-profile-icon{display:grid;width:58px;height:58px;flex:none;place-items:center;border:1px solid #e3e1ff;border-radius:19px;background:linear-gradient(145deg,#f2f0ff,#e9f9f4);color:#564be2;box-shadow:0 7px 17px rgba(79,70,229,.09)}
+.neighbor-profile-icon svg{width:25px;height:25px;stroke-width:1.9}
+.neighbor-profile-header .kicker{margin:0 0 4px;color:#6259d8;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.neighbor-profile-header h2{margin:0;color:#17213d;font-size:24px;font-weight:750;letter-spacing:-.035em;line-height:1.25}
+.neighbor-profile-header p{margin:5px 0 0;color:#75819a;font-size:12px;line-height:1.5}
+.neighbor-profile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 14px;padding:21px 26px 25px}
+.neighbor-profile-form .form-item{min-width:0;margin:0}
+.neighbor-profile-form .profile-form-section{display:flex;align-items:center;gap:11px;grid-column:1/-1;margin:4px 0 0;padding:1px 0 12px;border-bottom:1px solid #edf0f6}
+.profile-section-icon{display:grid;width:32px;height:32px;flex:none;place-items:center;border:1px solid #e8e9fb;border-radius:11px;background:#f5f5ff;color:#655bea}
+.profile-section-icon svg{width:16px;height:16px}
+.profile-form-section strong{display:block;color:#293653;font-size:13px;font-weight:750}
+.profile-form-section small{display:block;margin-top:2px;color:#8a95aa;font-size:10px;line-height:1.4}
+.neighbor-profile-form .form-item label:not(.profile-visibility-option){display:block;margin-bottom:7px;color:#53617d;font-size:11px;font-weight:700;line-height:1.35}
+.neighbor-profile-form .form-item input:not([type=checkbox]),.neighbor-profile-form .form-item select,.neighbor-profile-form .form-item textarea{width:100%;min-width:0;border:1px solid #e1e6f0;border-radius:13px;background:#fbfcff;padding:12px 14px;color:#17213a;font-size:13px;line-height:1.35;outline:0;transition:border-color .18s,box-shadow .18s,background .18s}
+.neighbor-profile-form .form-item input:not([type=checkbox]):hover,.neighbor-profile-form .form-item select:hover,.neighbor-profile-form .form-item textarea:hover{border-color:#cbd2e3;background:#fff}
+.neighbor-profile-form .form-item input:not([type=checkbox]):focus,.neighbor-profile-form .form-item select:focus,.neighbor-profile-form .form-item textarea:focus{border-color:#8278f5;background:#fff;box-shadow:0 0 0 4px rgba(99,91,234,.1)}
+.neighbor-profile-form .form-item textarea{min-height:116px;resize:vertical;line-height:1.55}
+.neighbor-profile-form .form-item input::placeholder,.neighbor-profile-form .form-item textarea::placeholder{color:#a2acc0}
+.neighbor-profile-form .profile-visibility-wrap{grid-column:1/-1;margin-top:2px}
+.profile-visibility-option{position:relative;display:flex!important;align-items:center;gap:13px;margin:0!important;border:1px solid #e5e7fb;border-radius:17px;background:linear-gradient(110deg,#f7f6ff,#fbfffd);padding:15px 16px;cursor:pointer}
+.profile-visibility-option>input{position:absolute;width:1px!important;height:1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.profile-switch{position:relative;display:block;width:42px;height:25px;flex:none;border:1px solid #d9deeb;border-radius:99px;background:#e8ebf2;transition:background .2s,border-color .2s}
+.profile-switch:after{position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #26324a28;content:"";transition:transform .2s}
+.profile-visibility-option>input:checked+.profile-switch{border-color:#574ce4;background:#574ce4}
+.profile-visibility-option>input:checked+.profile-switch:after{transform:translateX(17px)}
+.profile-visibility-option>input:focus-visible+.profile-switch{outline:3px solid #c8c4ff;outline-offset:3px}
+.profile-visibility-copy{display:block;min-width:0}
+.profile-visibility-copy strong{display:block;color:#34415d;font-size:12px;font-weight:750;line-height:1.4}
+.profile-visibility-copy small{display:block;margin-top:4px;color:#8792a9;font-size:10px;font-weight:400;line-height:1.45}
+.profile-visibility-copy .profile-visibility-extra{color:#6c66c9}
+.neighbor-profile-form .profile-actions{display:flex;justify-content:flex-end;grid-column:1/-1;padding-top:1px}
+.neighbor-profile-form .profile-actions .btn-primary{gap:9px;min-height:43px;padding:12px 19px;font-size:12px}
+.neighbor-profile-form .profile-actions .btn-primary svg{width:15px;height:15px}
+@media(max-width:700px){
+  .neighbor-profile-card{border-radius:20px}
+  .neighbor-profile-header{gap:13px;padding:19px 17px 17px}
+  .neighbor-profile-icon{width:48px;height:48px;border-radius:16px}
+  .neighbor-profile-icon svg{width:22px;height:22px}
+  .neighbor-profile-header h2{font-size:21px}
+  .neighbor-profile-header p{max-width:40ch;font-size:11px}
+  .neighbor-profile-form{grid-template-columns:minmax(0,1fr);gap:14px;padding:18px 16px 19px}
+  .neighbor-profile-form .profile-form-section{grid-column:1;padding-bottom:10px}
+  .neighbor-profile-form .form-item.full,.neighbor-profile-form .profile-visibility-wrap,.neighbor-profile-form .profile-actions{grid-column:1}
+  .neighbor-profile-form .form-item input:not([type=checkbox]),.neighbor-profile-form .form-item select,.neighbor-profile-form .form-item textarea{font-size:14px}
+  .neighbor-profile-form .profile-actions .btn-primary{width:100%;min-height:46px}
+}
