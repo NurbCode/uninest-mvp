@@ -11,6 +11,9 @@ function doPost(e) {
     if (!expectedToken || !constantTimeEquals(String(data.token || ''), expectedToken)) {
       return jsonResponse({ ok: false, error: 'unauthorized' });
     }
+    const action = String(data.action || 'submit');
+    if (action === 'read_responses') return readSurveyResponses(properties);
+    if (action !== 'submit') return jsonResponse({ ok: false, error: 'unsupported_action' });
     validateSubmission(data);
 
     const spreadsheetId = properties.getProperty('UNINEST_SPREADSHEET_ID');
@@ -36,6 +39,27 @@ function doPost(e) {
     console.error(error);
     return jsonResponse({ ok: false, error: 'submission_failed' });
   }
+}
+
+function readSurveyResponses(properties) {
+  const spreadsheetId = properties.getProperty('UNINEST_SPREADSHEET_ID');
+  if (!spreadsheetId) throw new Error('Missing spreadsheet configuration');
+  const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+  const sheet = spreadsheet.getSheetByName('Survey responses');
+  if (!sheet || sheet.getLastRow() < 2) return jsonResponse({ ok: true, total: 0, responses: [] });
+
+  const values = sheet.getDataRange().getDisplayValues();
+  const headerIndexes = {};
+  values[0].forEach(function (header, index) { headerIndexes[String(header).trim()] = index; });
+  const rows = values.slice(1).map(function (row) {
+    const response = {};
+    RESPONSE_HEADERS.forEach(function (header) {
+      const index = headerIndexes[header];
+      response[header] = index === undefined ? '' : String(row[index] || '');
+    });
+    return response;
+  });
+  return jsonResponse({ ok: true, total: rows.length, responses: rows.slice(-500).reverse() });
 }
 
 function validateSubmission(data) {

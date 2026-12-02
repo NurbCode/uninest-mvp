@@ -381,6 +381,22 @@ def submit_survey(data:SurveyIn,request:Request):
   raise HTTPException(502,'Не удалось отправить ответ в Google Sheets. Попробуйте позже.')
  if not isinstance(result,dict) or result.get('ok') is not True:raise HTTPException(502,'Google Sheets не подтвердил сохранение ответа.')
  return {'ok':True}
+
+@app.get('/api/admin/survey')
+def admin_survey(user=Depends(need_admin)):
+ endpoint=os.getenv('UNINEST_SHEETS_WEB_APP_URL','').strip();secret=os.getenv('UNINEST_SURVEY_SHARED_SECRET','').strip()
+ if not endpoint or not secret:raise HTTPException(503,'Google Sheets ещё не подключён к опросу.')
+ payload=json.dumps({'action':'read_responses','token':secret}).encode('utf-8')
+ outgoing=urllib.request.Request(endpoint,data=payload,headers={'Content-Type':'application/json; charset=utf-8'},method='POST')
+ try:
+  with urllib.request.urlopen(outgoing,timeout=20) as response:result=json.loads(response.read(1_500_000).decode('utf-8'))
+ except (urllib.error.URLError,TimeoutError,OSError,ValueError):
+  raise HTTPException(502,'Не удалось загрузить ответы из Google Sheets.')
+ if not isinstance(result,dict) or result.get('ok') is not True or not isinstance(result.get('responses'),list):
+  raise HTTPException(502,'Google Sheets не вернул данные опроса.')
+ responses=result['responses'][:500]
+ return {'responses':responses,'total':int(result.get('total',len(responses)))}
+
 @app.post('/api/events')
 def event(event_name:str,listing_id:int|None=None,user=Depends(user_from)):
  if event_name not in {'search','filter_used','repeat_visit'}:raise HTTPException(400,'Недопустимое событие')
