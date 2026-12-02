@@ -1,15 +1,26 @@
 from __future__ import annotations
-import hashlib, hmac, json, os, re, secrets, socket, sqlite3
+import hashlib, hmac, json, os, re, secrets, socket, sqlite3, time, urllib.error, urllib.request
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from fastapi import FastAPI, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 BASE=Path(__file__).resolve().parent
+
+def load_local_env():
+ path=BASE/'.env'
+ if not path.is_file():return
+ for line in path.read_text(encoding='utf-8').splitlines():
+  line=line.strip()
+  if not line or line.startswith('#') or '=' not in line:continue
+  key,value=line.split('=',1);key=key.strip();value=value.strip().strip('"').strip("'")
+  if key:os.environ.setdefault(key,value)
+
+load_local_env()
 DB_PATH=Path(os.getenv('UNINEST_DB',str(BASE/'data'/'uninest.sqlite3')))
 DB_PATH.parent.mkdir(parents=True,exist_ok=True)
 COOKIE='un_session'; SESSION_DAYS=14; ROUNDS=310_000
@@ -94,6 +105,14 @@ class DemoContactIn(BaseModel): listing_id:int; body:str=Field(min_length=1,max_
 class BodyIn(BaseModel): body:str=Field(min_length=1,max_length=2000)
 class ProfileIn(BaseModel): name:str|None=None; university:str|None=None; monthly_budget:int|None=None; looking_for:str|None=None; campus:str|None=None; move_in_date:str|None=None; stay_length:str|None=None; payment_style:str|None=None; cleanliness:str|None=None; sleep_schedule:str|None=None; privacy:str|None=None; guest_policy:str|None=None; visible:bool|None=None
 class FeedbackIn(BaseModel): satisfaction:int=Field(ge=1,le=5); search_minutes:int|None=None; would_return:bool; willingness_to_pay:str='unsure'; note:str=Field(default='',max_length=1000)
+class SurveyIn(BaseModel):
+ university:Literal['SDU','KBTU','KazNU','other']; university_other:str=Field(default='',max_length=80)
+ housing_stage:Literal['searching','recent','planning','exploring']
+ budget_band:Literal['under_75000','75000_100000','100000_150000','over_150000','not_sure']
+ main_challenge:Literal['price','distance','trust','roommates','availability','other']
+ useful_feature:Literal['total_cost','campus_route','verified_listings','roommate_search','chat']
+ try_service:Literal['yes','maybe','no']; comment:str=Field(default='',max_length=700)
+ consent:bool; website:str=Field(default='',max_length=120)
 class ReportIn(BaseModel): target_id:int|None=None; listing_id:int|None=None; reason:str=Field(min_length=8,max_length=1000)
 
 @asynccontextmanager
@@ -101,6 +120,7 @@ async def lifespan(app):
  init_db()
  yield
 app=FastAPI(title='UniNest MVP',version='1.0',lifespan=lifespan); app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
+_survey_hits={}
 
 def user_from(request:Request):
  token=request.cookies.get(COOKIE)
@@ -132,7 +152,7 @@ def list_dict(row,uid=None):
 def root():return FileResponse(BASE/'index.html')
 @app.get('/{page}.html')
 def page(page:str):
- allowed={'catalog','listing','roommates','messages','account','favorites','auth','new-listing','guide','admin'}
+ allowed={'catalog','listing','roommates','messages','account','favorites','auth','new-listing','guide','survey','admin'}
  if page not in allowed:raise HTTPException(404,'Страница не найдена')
  return FileResponse(BASE/f'{page}.html')
 @app.get('/api/health')
@@ -334,6 +354,33 @@ def feedback(data:FeedbackIn,user=Depends(user_from)):
  if data.willingness_to_pay not in {'free_only','one_time','monthly','provider_pays','none','unsure'}:raise HTTPException(400,'Выберите вариант оплаты')
  with db() as c:c.execute('INSERT INTO feedback(user_id,satisfaction,search_minutes,would_return,willingness_to_pay,note,created_at) VALUES(?,?,?,?,?,?,?)',(user['id'] if user else None,data.satisfaction,data.search_minutes,int(data.would_return),data.willingness_to_pay,data.note.strip(),now()))
  log_event(user['id'] if user else None,'feedback_submitted');return {'ok':True}
+
+@app.get('/api/survey/status')
+def survey_status():
+ return {'enabled':bool(os.getenv('UNINEST_SHEETS_WEB_APP_URL','').strip() and os.getenv('UNINEST_SURVEY_SHARED_SECRET','').strip())}
+
+def check_survey_rate(request:Request):
+ address=request.headers.get('cf-connecting-ip','').strip() or (request.client.host if request.client else 'unknown')
+ current=time.monotonic();recent=[stamp for stamp in _survey_hits.get(address,[]) if current-stamp<1800]
+ if len(recent)>=8:raise HTTPException(429,'Слишком много ответов. Попробуйте позже.')
+ recent.append(current);_survey_hits[address]=recent
+
+@app.post('/api/survey')
+def submit_survey(data:SurveyIn,request:Request):
+ check_survey_rate(request)
+ if data.website.strip():return {'ok':True}
+ if not data.consent:raise HTTPException(400,'Нужно согласие на использование анонимных ответов.')
+ endpoint=os.getenv('UNINEST_SHEETS_WEB_APP_URL','').strip();secret=os.getenv('UNINEST_SURVEY_SHARED_SECRET','').strip()
+ if not endpoint or not secret:raise HTTPException(503,'Google Sheets ещё не подключён к опросу.')
+ payload=data.model_dump(exclude={'website'});payload['comment']=data.comment.strip();payload.update({'created_at':now(),'source':'UniNest MVP','token':secret})
+ request_body=json.dumps(payload,ensure_ascii=False).encode('utf-8')
+ outgoing=urllib.request.Request(endpoint,data=request_body,headers={'Content-Type':'application/json; charset=utf-8'},method='POST')
+ try:
+  with urllib.request.urlopen(outgoing,timeout=15) as response:result=json.loads(response.read(4096).decode('utf-8'))
+ except (urllib.error.URLError,TimeoutError,OSError,ValueError):
+  raise HTTPException(502,'Не удалось отправить ответ в Google Sheets. Попробуйте позже.')
+ if not isinstance(result,dict) or result.get('ok') is not True:raise HTTPException(502,'Google Sheets не подтвердил сохранение ответа.')
+ return {'ok':True}
 @app.post('/api/events')
 def event(event_name:str,listing_id:int|None=None,user=Depends(user_from)):
  if event_name not in {'search','filter_used','repeat_visit'}:raise HTTPException(400,'Недопустимое событие')

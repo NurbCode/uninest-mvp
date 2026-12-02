@@ -21,6 +21,7 @@ Tailwind's CDN, Lucide icons, Inter font and demo photos are external, so an int
 - Signed-in users can publish a room, apartment or dorm listing, optionally add a public HTTPS photo URL, save real listings, share a shortlist link, and message the owner inside UniNest.
 - Roommate profiles can show budget, move-in date, stay length, payment routine, cleanliness, sleep schedule, privacy and guest expectations. A profile is hidden until the user chooses to publish it.
 - Users can send private feedback, report a listing/person and block a user. The pilot dashboard tracks registrations, listings, initiated contacts, repeat visits, messages, satisfaction and reports. Feedback also asks which payment model students would consider; their housing budgets are not treated as a willingness-to-pay result.
+- The anonymous student survey has its own responsive UniNest page. Once configured, answers are forwarded by the Python server to a Google Apps Script endpoint and stored in Google Sheets; no account email or chat data is included.
 - Nine clearly labelled fictional sample listings cover SDU, KBTU and KazNU. Each has a distinct description, indicative price and approximate commute; they are not real rental offers and messaging is disabled for them. The catalog and detail pages share one schematic map that is explicitly marked as not to scale.
 
 ## Research boundaries reflected in the app
@@ -54,6 +55,9 @@ The app creates or promotes that account on startup. Use a real moderator addres
 - `data/uninest.sqlite3` — local database; back up this file before moving the app. It includes nine fictional sample listings across SDU, KBTU and KazNU. Users create their own accounts through the app; no demo accounts are seeded.
 - `archive-v1/` — the earlier static mockup sources, kept for reference.
 - `requirements.txt`, `run.bat` — Python dependencies and Windows launcher.
+- `survey.html`, `static/survey.js`, `static/survey.css` — localized student survey interface.
+- `google-sheets/Code.gs`, `google-sheets/README.md` — Apps Script receiver and setup instructions for sending survey answers to Google Sheets.
+- `.env.example` — template for local Google Sheets settings. Copy it to `.env`; `.env` is ignored by Git.
 
 
 
